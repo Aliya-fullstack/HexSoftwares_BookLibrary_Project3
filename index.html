@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Librarium — Personal Book Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & BASE ===== */
+
+</style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- ADD/EDIT BOOK MODAL -->
+<div class="modal-overlay" id="book-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-title">Add New Book</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="book-form" onsubmit="saveBook(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label">Book Title *</label>
+            <input class="form-input" id="f-title" placeholder="Enter book title" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Author *</label>
+            <input class="form-input" id="f-author" placeholder="Author name" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Genre *</label>
+            <select class="form-select" id="f-genre">
+              <option>Fiction</option><option>Non-Fiction</option><option>Sci-Fi</option>
+              <option>Fantasy</option><option>Mystery</option><option>Romance</option>
+              <option>Thriller</option><option>Biography</option><option>History</option>
+              <option>Self-Help</option><option>Philosophy</option><option>Poetry</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select class="form-select" id="f-status">
+              <option value="available">Available</option>
+              <option value="reading">Currently Reading</option>
+              <option value="borrowed">Borrowed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Rating</label>
+            <div class="star-input" id="star-input">
+              <input type="radio" name="rating" id="s5" value="5"><label for="s5">★</label>
+              <input type="radio" name="rating" id="s4" value="4"><label for="s4">★</label>
+              <input type="radio" name="rating" id="s3" value="3" checked><label for="s3">★</label>
+              <input type="radio" name="rating" id="s2" value="2"><label for="s2">★</label>
+              <input type="radio" name="rating" id="s1" value="1"><label for="s1">★</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cover Image URL (optional)</label>
+            <input class="form-input" id="f-cover" placeholder="https://... (leave blank for auto)">
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Notes (optional)</label>
+            <textarea class="form-textarea" id="f-notes" placeholder="Your thoughts on the book..."></textarea>
+          </div>
+          <div class="form-group full" id="borrower-group" style="display:none">
+            <label class="form-label">Borrowed By</label>
+            <input class="form-input" id="f-borrower" placeholder="Name of person borrowing">
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:24px;justify-content:flex-end">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="save-btn">Add Book</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK DETAIL MODAL -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="detail-title">Book Details</h2>
+      <button class="modal-close" onclick="closeDetailModal()">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+  </div>
+</div>
+
+<!-- NAVIGATION -->
+<nav class="nav" id="main-nav">
+  <div class="container nav-inner">
+    <div class="nav-logo">Librarium</div>
+    <div class="nav-links">
+      <a class="nav-link active" href="#home" onclick="setActive(this)">Home</a>
+      <a class="nav-link" href="#featured" onclick="setActive(this)">Featured</a>
+      <a class="nav-link" href="#reviews" onclick="setActive(this)">Reviews</a>
+      <a class="nav-link" href="#blog" onclick="setActive(this)">Blog</a>
+      <a class="nav-link" href="#library" onclick="setActive(this)">Library</a>
+      <a class="nav-link" href="#borrow-section" onclick="setActive(this)">Borrows</a>
+    </div>
+    <div class="nav-actions">
+      <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">🌙</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Add Book</button>
+    </div>
+    <button class="nav-hamburger" onclick="toggleMenu()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobile-menu">
+  <a class="nav-link" href="#home" onclick="closeMobileMenu()">Home</a>
+  <a class="nav-link" href="#featured" onclick="closeMobileMenu()">Featured</a>
+  <a class="nav-link" href="#reviews" onclick="closeMobileMenu()">Reviews</a>
+  <a class="nav-link" href="#blog" onclick="closeMobileMenu()">Blog</a>
+  <a class="nav-link" href="#library" onclick="closeMobileMenu()">Library</a>
+  <a class="nav-link" href="#borrow-section" onclick="closeMobileMenu()">Borrows</a>
+  <button class="btn btn-primary" onclick="openAddModal();closeMobileMenu()" style="margin-top:8px">+ Add Book</button>
+</div>
+
+<!-- =================== HERO =================== -->
+<section id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-lines"></div>
+  <div class="container">
+    <div class="hero-inner">
+      <div>
+        <h1 class="hero-title">
+          Manage Your <em>Reading World</em> With Grace
+        </h1>
+        <p class="hero-desc">Your curated personal library — add, organize, track, and discover books you love. Every page tells a story worth remembering.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary" onclick="openAddModal()">Add a Book</button>
+          <a href="#library" class="btn btn-ghost">Explore Library</a>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="hero-stat-num" id="hs-total">0</div>
+            <div class="hero-stat-label">Total Books</div>
+          </div>
+          <div>
+            <div class="hero-stat-num" id="hs-fav">0</div>
+            <div class="hero-stat-label">Favourites</div>
+          </div>
+          <div>
+            <div class="hero-stat-num" id="hs-genres">0</div>
+            <div class="hero-stat-label">Genres</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="book-stack">
+          <div class="book-stack-glow"></div>
+          <div class="book-stack-tertiary">
+            <img src="book-img3.jpg" alt="Stack of old books on a wooden shelf">
+          </div>
+          <div class="book-stack-secondary">
+            <img src="book-img2.jpg" alt="Open book with pages fanning out">
+          </div>
+          <div class="book-stack-main">
+            <img src="book-img1.jpg" alt="Beautiful book with golden spine on dark background">
+          </div>
+         <div class="floating-badge fb1"><span class="fb-val" id="fv-total">0</span> Books</div>
+          <div class="floating-badge "><span class="fb-val" id="fv-reading">0</span> Reading</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== STATS BAR =================== -->
+<div class="stats-bar">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card fade-up">
+        <div class="stat-icon-img">
+          <img src="book-img4.jpg" alt="Books on library shelves">
+        </div>
+        <div>
+          <div class="stat-num" id="stat-total">0</div>
+          <div class="stat-label">Total Books</div>
+        </div>
+      </div>
+      <div class="stat-card fade-up" style="transition-delay:.1s">
+        <div class="stat-icon-img">
+          <img src="book-img4.jpg" alt="Person carrying books">
+        </div>
+        <div>
+          <div class="stat-num" id="stat-borrowed">0</div>
+          <div class="stat-label">Borrowed</div>
+        </div>
+      </div>
+      <div class="stat-card fade-up" style="transition-delay:.2s">
+        <div class="stat-icon-img">
+          <img src="book-img4.jpg" alt="Person reading a favourite book">
+        </div>
+        <div>
+          <div class="stat-num" id="stat-fav">0</div>
+          <div class="stat-label">Favourites</div>
+        </div>
+      </div>
+      <div class="stat-card fade-up" style="transition-delay:.3s">
+        <div class="stat-icon-img">
+          <img src="book-img4.jpg" alt="Colourful books organized by category">
+        </div>
+        <div>
+          <div class="stat-num" id="stat-genres">0</div>
+          <div class="stat-label">Categories</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =================== FEATURED =================== -->
+<section class="section" id="featured">
+  <div class="container">
+    <div class="section-header fade-up">
+      <div class="section-label">Recently Added</div>
+      <h2 class="section-title">Featured Arrivals</h2>
+      <p class="section-sub">The latest additions to your personal library, waiting to be read.</p>
+    </div>
+    <div class="featured-slider fade-up">
+      <div class="featured-track" id="featured-track"></div>
+    </div>
+    <div class="slider-controls">
+      <button class="slider-btn" onclick="slideLeft()">←</button>
+      <button class="slider-btn" onclick="slideRight()">→</button>
+      <span id="slide-counter" style="font-size:.8rem;color:var(--text3);margin-left:8px"></span>
+    </div>
+    <div id="featured-empty" class="hidden" style="text-align:center;padding:40px;color:var(--text3)">
+      No books yet. <a href="#" onclick="openAddModal()" style="color:var(--gold)">Add your first book →</a>
+    </div>
+  </div>
+</section>
+
+<!-- =================== REVIEWS =================== -->
+<section class="section" id="reviews">
+  <div class="container">
+    <div class="section-header fade-up">
+      <div class="section-label">Testimonials</div>
+      <h2 class="section-title">What Readers Say</h2>
+    </div>
+    <div class="reviews-grid">
+      <div class="review-card fade-up">
+        <div class="review-stars">★★★★★</div>
+        <p class="review-text">"Librarium completely transformed how I manage my reading life. I can finally track all my books in one beautiful place."</p>
+        <div class="review-user">
+          <div class="review-avatar">
+            <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=80&h=80&q=80" alt="Portrait of Amara Osei">
+          </div>
+          <div>
+            <div class="review-name">Amara Osei</div>
+            <div class="review-handle">@amara_reads</div>
+          </div>
+        </div>
+      </div>
+      <div class="review-card fade-up" style="transition-delay:.1s">
+        <div class="review-stars">★★★★★</div>
+        <p class="review-text">"The borrowing tracker is a lifesaver. I used to forget who had my books — not anymore! Elegant and intuitive design."</p>
+        <div class="review-user">
+          <div class="review-avatar">
+            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&q=80" alt="Portrait of James Whitfield">
+          </div>
+          <div>
+            <div class="review-name">James Whitfield</div>
+            <div class="review-handle">@bookworm_jw</div>
+          </div>
+        </div>
+      </div>
+      <div class="review-card fade-up" style="transition-delay:.2s">
+        <div class="review-stars">★★★★☆</div>
+        <p class="review-text">"Dark mode + beautiful typography makes this the most aesthetically pleasing book tracker I've ever used. Love it."</p>
+        <div class="review-user">
+          <div class="review-avatar">
+            <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=80&h=80&q=80" alt="Portrait of Sofía Martínez">
+          </div>
+          <div>
+            <div class="review-name">Sofía Martínez</div>
+            <div class="review-handle">@sofia_litera</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== BLOG =================== -->
+<section class="section" id="blog">
+  <div class="container">
+    <div class="section-header fade-up">
+      <div class="section-label">Reading Insights</div>
+      <h2 class="section-title">From the Blog</h2>
+      <p class="section-sub">Curated reading lists, tips, and literary discoveries.</p>
+    </div>
+    <div class="blog-grid">
+      <div class="blog-card fade-up">
+        <div class="blog-thumb">
+          <img src="https://images.unsplash.com/photo-1535905557558-afc4877a26fc?w=600&q=80" alt="Sci-fi books with futuristic cover art on a dark desk">
+        </div>
+        <div class="blog-body">
+          <div class="blog-category">Sci-Fi</div>
+          <h3 class="blog-title">Top 10 Sci-Fi Books That Will Blow Your Mind</h3>
+          <p class="blog-excerpt">From Asimov to Liu Cixin — these science fiction classics redefine what it means to imagine the future.</p>
+          <div class="blog-footer">
+            <span class="blog-date">May 2025</span>
+            <span>5 min read</span>
+          </div>
+        </div>
+      </div>
+      <div class="blog-card fade-up" style="transition-delay:.1s">
+        <div class="blog-thumb">
+          <img src="https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=600&q=80" alt="Person reading a book by a warm lamp with coffee">
+        </div>
+        <div class="blog-body">
+          <div class="blog-category">Reading Tips</div>
+          <h3 class="blog-title">How to Build a Consistent Reading Habit in 2025</h3>
+          <p class="blog-excerpt">Small daily habits compound into a lifetime of knowledge. Here's a system that actually works for busy people.</p>
+          <div class="blog-footer">
+            <span class="blog-date">Apr 2025</span>
+            <span>4 min read</span>
+          </div>
+        </div>
+      </div>
+      <div class="blog-card fade-up" style="transition-delay:.2s">
+        <div class="blog-thumb">
+          <img src="https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=600&q=80" alt="Classic philosophy books on aged wooden library shelves">
+        </div>
+        <div class="blog-body">
+          <div class="blog-category">Classics</div>
+          <h3 class="blog-title">The 5 Philosophy Books Everyone Should Read Once</h3>
+          <p class="blog-excerpt">Stoicism, existentialism, and ancient wisdom — these texts have shaped civilizations and still resonate today.</p>
+          <div class="blog-footer">
+            <span class="blog-date">Mar 2025</span>
+            <span>6 min read</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== LIBRARY DASHBOARD =================== -->
+<section class="section" id="library">
+  <div class="container">
+    <div class="section-header fade-up">
+      <div class="section-label">Dashboard</div>
+      <h2 class="section-title">Your Library</h2>
+    </div>
+    <div class="tags-row" id="genre-tags">
+      <span class="tag active" onclick="filterByTag('all',this)">All</span>
+    </div>
+    <div class="library-toolbar fade-up">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Search by title or author…" oninput="renderLibrary()">
+      </div>
+      <select class="filter-select" id="sort-select" onchange="renderLibrary()">
+        <option value="date-desc">Newest First</option>
+        <option value="date-asc">Oldest First</option>
+        <option value="alpha-asc">A → Z</option>
+        <option value="alpha-desc">Z → A</option>
+        <option value="rating-desc">Highest Rated</option>
+        <option value="rating-asc">Lowest Rated</option>
+      </select>
+      <select class="filter-select" id="status-filter" onchange="renderLibrary()">
+        <option value="all">All Status</option>
+        <option value="available">Available</option>
+        <option value="reading">Reading</option>
+        <option value="borrowed">Borrowed</option>
+      </select>
+      <div class="view-toggle">
+        <button class="view-btn active" id="grid-btn" onclick="setView('grid')" title="Grid view">⊞</button>
+        <button class="view-btn" id="list-btn" onclick="setView('list')" title="List view">☰</button>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Add Book</button>
+    </div>
+    <div class="books-grid" id="books-grid"></div>
+  </div>
+</section>
+
+<!-- =================== BORROW HISTORY =================== -->
+<section class="section" id="borrow-section">
+  <div class="container">
+    <div class="section-header fade-up">
+      <div class="section-label">Tracking</div>
+      <h2 class="section-title">Borrow History</h2>
+    </div>
+    <div style="overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:8px">
+      <table class="borrow-table" id="borrow-table">
+        <thead>
+          <tr>
+            <th>Book</th>
+            <th>Borrower</th>
+            <th>Borrowed On</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="borrow-tbody"></tbody>
+      </table>
+      <div id="borrow-empty" style="text-align:center;padding:40px;color:var(--text3);display:none">
+        No borrow history yet.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =================== FOOTER =================== -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-logo">Librarium</div>
+        <p class="footer-desc">Your personal book library manager. Beautifully organized, thoughtfully designed. Every book deserves a proper home.</p>
+      </div>
+      <div>
+        <div class="footer-heading">Navigate</div>
+        <div class="footer-links">
+          <a href="#home" class="footer-link">Home</a>
+          <a href="#featured" class="footer-link">Featured</a>
+          <a href="#library" class="footer-link">Library</a>
+          <a href="#borrow-section" class="footer-link">Borrows</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-heading">Genres</div>
+        <div class="footer-links">
+          <a href="#" class="footer-link">Fiction</a>
+          <a href="#" class="footer-link">Non-Fiction</a>
+          <a href="#" class="footer-link">Sci-Fi</a>
+          <a href="#" class="footer-link">Philosophy</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-heading">About</div>
+        <div class="footer-links">
+          <a href="#reviews" class="footer-link">Reviews</a>
+          <a href="#blog" class="footer-link">Blog</a>
+          <a href="#" class="footer-link">Privacy</a>
+          <a href="#" class="footer-link">Contact</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 Librarium — Built with care for book lovers</span>
+      <span>All data stored locally in your browser</span>
+    </div>
+  </div>
+</footer>
+
+<!-- =================== JS =================== -->
+<script src="script.js"></script>
+
+</body>
+</html>
